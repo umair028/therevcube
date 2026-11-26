@@ -84,9 +84,26 @@
   }
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('.revcube-process-btn');
-    if (!btn) return;
-    var tabs = btn.closest('[process-tabs]');
-    openStep(tabs, Array.prototype.indexOf.call(tabs.querySelectorAll('.revcube-process-btn'), btn));
+    if (btn) {
+      var tabs = btn.closest('[process-tabs]');
+      openStep(tabs, Array.prototype.indexOf.call(tabs.querySelectorAll('.revcube-process-btn'), btn));
+      return;
+    }
+    var offerBtn = e.target.closest('[data-offer-tab]');
+    if (!offerBtn) return;
+    var wrap = offerBtn.closest('[offer-tabs]');
+    var idx = offerBtn.getAttribute('data-offer-tab');
+    wrap.querySelectorAll('[data-offer-tab]').forEach(function (t) {
+      var on = t.getAttribute('data-offer-tab') === idx;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', on);
+    });
+    wrap.querySelectorAll('[data-offer-img]').forEach(function (im) {
+      im.classList.toggle('is-active', im.getAttribute('data-offer-img') === idx);
+    });
+    wrap.querySelectorAll('[data-offer-panel]').forEach(function (p) {
+      p.classList.toggle('is-active', p.getAttribute('data-offer-panel') === idx);
+    });
   });
   // A full bar opens the next step (after the last, back to the first).
   document.addEventListener('animationend', function (e) {

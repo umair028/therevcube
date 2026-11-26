@@ -87,7 +87,7 @@ function navLink(item, cls, inner, key) {
 function serviceLinks(cls, border) {
   return services.map(s => {
     const current = page.key === s.slug;
-    return `<a${attrs({ href: url(s.href), 'aria-current': current ? 'page' : undefined, class: `${cls}${current ? ' w--current' : ''}` })}><div>${esc(s.name)}</div><div class="${border}"><div class="border for-nav-link"></div></div></a>`;
+    return `<a${attrs({ href: url(s.href), 'aria-current': current ? 'page' : undefined, 'data-keep-link': true, class: `${cls}${current ? ' w--current' : ''}` })}><div>${esc(s.name)}</div><div class="${border}"><div class="border for-nav-link"></div></div></a>`;
   }).join('');
 }
 
@@ -131,6 +131,13 @@ function nav() {
 // Sections
 // ---------------------------------------------------------------------------
 function hero(h) {
+  if (h.variant === 'editorial') {
+    const line1 = h.titleTop ? `<span class="revcube-ed-title-top">${esc(h.titleTop)}</span>` : '';
+    const line2 = `<span class="revcube-ed-title-main">${esc(h.headline)}</span>`;
+    const btns = (h.buttons || []).map((b, i) => `<a${attrs({ href: url(b.href), 'data-keep-link': b.href.startsWith('#') ? '' : undefined, class: `revcube-ed-pill${i === 1 ? ' is-solid' : ''}` })}><span>${esc(b.label)}</span><span class="revcube-ed-pill-dot" aria-hidden="true"></span></a>`).join('');
+    const pic = h.image ? `<div class="revcube-ed-hero-media"><img src="${img(h.image, h.headline)}" alt="${esc(h.headline)}" loading="eager"></div>` : '';
+    return `<section class="section revcube-ed-hero"><div class="revcube-ed-hero-top"><div class="padding-global"><h1 class="revcube-ed-h1">${line1}${line2}</h1><div class="revcube-ed-hero-row"><p class="revcube-ed-sub text-color-ash">${esc(h.body)}</p><div class="revcube-ed-hero-actions">${btns}</div></div></div></div>${pic}</section>`;
+  }
   const crumb = page.serviceName
     ? `<nav aria-label="Breadcrumb" data-anim="" transition-delay="1" class="founder-block align-center revcube-breadcrumb"><a href="${url('/index.html')}">${esc(site.breadcrumb.home)}</a><span aria-hidden="true">&gt;</span><a href="${url('/index.html#services')}">${esc(site.breadcrumb.services)}</a><span aria-hidden="true">&gt;</span><span aria-current="page">${esc(page.serviceName)}</span></nav>`
     : '';
@@ -364,7 +371,50 @@ function textMarquee(s) {
   return `<section class="section overflow-hidden revcube-marquee-section" aria-label="${esc(s.text)}"><div class="revcube-marquee" aria-hidden="true"><div class="revcube-marquee-track">${run}${run}</div></div></section>`;
 }
 
-const renderers = { logos, intro, showreel, serviceCards, steps, work, industries, list, accordion, cards, testimonials, statement, values, offices, process, contact: contactForm, textMarquee };
+function editorialSplit(s) {
+  const dotKicker = text => `<div class="revcube-ed-kicker"><span class="revcube-ed-dot" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
+  const link = s.link ? `<a${attrs({ href: url(s.link.href), class: 'revcube-ed-link' })}><span>${esc(s.link.label)}</span><span aria-hidden="true">&#8599;</span></a>` : '';
+  const features = (s.features || []).map(f => `<div class="revcube-ed-feat"><h3 class="revcube-ed-feat-title">${esc(f.title)}</h3><div class="revcube-ed-feat-row"><p class="revcube-ed-feat-desc text-color-ash">${esc(f.description)}</p><div class="revcube-ed-feat-icon" aria-hidden="true">${f.icon || ''}</div></div></div>`).join('');
+  return `<section${attrs({ id: s.id })} class="section revcube-ed-split"><div class="padding-global"><div class="revcube-ed-split-grid"><div class="revcube-ed-img-sm"><img src="${img(s.leftImage, s.headline)}" loading="lazy" alt="${esc(s.headline)}"></div><div class="revcube-ed-split-mid">${dotKicker(s.eyebrow)}<h2 class="revcube-ed-split-h2">${esc(s.headline)}</h2><p class="revcube-ed-split-body text-color-ash">${esc(s.body)}</p>${link}</div><div class="revcube-ed-why"><h2 class="revcube-ed-why-title">${esc(s.whyTitle || 'Why Choose Us?')}</h2><div class="revcube-ed-why-grid">${features}</div></div><div class="revcube-ed-split-right"><div class="revcube-ed-img-tall"><img src="${img(s.rightImage, s.whyTitle || s.headline)}" loading="lazy" alt="${esc(s.whyTitle || s.headline)}"></div></div></div></div></section>`;
+}
+
+function offerTabs(s) {
+  const dotKicker = text => `<div class="revcube-ed-kicker"><span class="revcube-ed-dot" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
+  const fmtTitle = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
+  const tabs = s.items.map((item, i) => `<button type="button" class="revcube-offer-tab${i === 0 ? ' is-active' : ''}" data-offer-tab="${i}" aria-selected="${i === 0}">${esc(item.tab)}</button>`).join('');
+  const imgs = s.items.map((item, i) => `<img src="${img(item.image, item.tab)}" loading="lazy" alt="${esc(item.tab)}" class="revcube-offer-img${i === 0 ? ' is-active' : ''}" data-offer-img="${i}">`).join('');
+  const panels = s.items.map((item, i) => {
+    const link = item.link ? `<a${attrs({ href: url(item.link.href), 'data-keep-link': item.link.href.startsWith('#') ? '' : undefined, class: 'revcube-ed-link' })}><span>${esc(item.link.label)}</span><span aria-hidden="true">&#8599;</span></a>` : '';
+    const note = item.note ? `<div class="revcube-offer-note"><span class="revcube-offer-badge" aria-hidden="true">&#10022;</span><span>${esc(item.note)}</span></div>` : '';
+    return `<div class="revcube-offer-panel${i === 0 ? ' is-active' : ''}" data-offer-panel="${i}">${dotKicker(item.kicker || 'In View')}<h3 class="revcube-offer-title">${fmtTitle(item.title)}</h3><p class="revcube-offer-desc text-color-ash">${esc(item.description)}</p>${note}${link}</div>`;
+  }).join('');
+  return `<section${attrs({ id: s.id })} class="section revcube-ed-offer"><div class="padding-global"><div class="revcube-ed-offer-head">${dotKicker(s.eyebrow)}<h2 class="heading-style-h1">${esc(s.headline)}</h2><p class="text-size-large text-color-ash revcube-ed-offer-sub">${esc(s.body)}</p></div><div offer-tabs="" class="revcube-offer-grid"><div class="revcube-offer-tabs" role="tablist">${tabs}</div><div class="revcube-offer-media">${imgs}</div><div class="revcube-offer-panels">${panels}</div></div></div></section>`;
+}
+
+function alternatingShowcase(s) {
+  const dotKicker = text => `<div class="revcube-ed-kicker"><span class="revcube-ed-dot" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
+  const rows = s.items.map((item, i) => {
+    const link = item.link ? `<a${attrs({ href: url(item.link.href), 'data-keep-link': item.link.href.startsWith('#') ? '' : undefined, class: 'revcube-ed-link' })}><span>${esc(item.link.label)}</span><span aria-hidden="true">&#8599;</span></a>` : '';
+    const bullets = (item.points || []).length ? `<ul class="revcube-alt-list">${item.points.map(pt => `<li>${esc(pt)}</li>`).join('')}</ul>` : '';
+    return `<div class="revcube-alt-row${i % 2 === 1 ? ' is-reverse' : ''}"><div class="revcube-alt-media"><img src="${img(item.image, item.title)}" loading="lazy" alt="${esc(item.title)}"></div><div class="revcube-alt-body">${item.kicker ? dotKicker(item.kicker) : ''}<h2 class="revcube-ed-split-h2">${esc(item.title)}</h2><p class="revcube-ed-split-body text-color-ash">${esc(item.description)}</p>${bullets}${link}</div></div>`;
+  }).join('');
+  return `<section${attrs({ id: s.id })} class="section revcube-alt-section"><div class="padding-global"><div class="revcube-alt-stack">${rows}</div></div></section>`;
+}
+
+function packagingShowcase(s) {
+  const dotKicker = text => `<div class="revcube-ed-kicker"><span class="revcube-ed-dot" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
+  const specs = (s.items || []).map((item, i) => `<div class="revcube-pack-spec"><span class="revcube-pack-no">${String(i + 1).padStart(2, '0')}</span><div class="revcube-pack-text"><h3 class="revcube-pack-title">${esc(item.title)}</h3><p class="revcube-pack-desc text-color-ash">${esc(item.description)}</p></div></div>`).join('');
+  return `<section${attrs({ id: s.id })} class="section revcube-pack-section"><div class="padding-global"><div class="revcube-pack-head"><div>${dotKicker(s.eyebrow)}<h2 class="heading-style-h1">${esc(s.headline)}</h2></div><p class="revcube-ed-split-body text-color-ash">${esc(s.body)}</p></div><div class="revcube-pack-gallery"><div class="revcube-pack-wide"><img src="${img(s.wideImage, s.headline)}" loading="lazy" alt="${esc(s.headline)}"></div><div class="revcube-pack-tall"><img src="${img(s.tallImage, s.eyebrow)}" loading="lazy" alt="${esc(s.eyebrow)}"></div></div><div class="revcube-pack-specs">${specs}</div></div></section>`;
+}
+
+function channelMatrix(s) {
+  const dotKicker = text => `<div class="revcube-ed-kicker"><span class="revcube-ed-dot" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
+  const link = s.link ? `<a${attrs({ href: url(s.link.href), class: 'revcube-ed-link' })}><span>${esc(s.link.label)}</span><span aria-hidden="true">&#8599;</span></a>` : '';
+  const rows = s.items.map((item, i) => `<div class="revcube-chan-row"><div class="revcube-chan-no">${String(i + 1).padStart(2, '0')}</div><div class="revcube-chan-main"><h3 class="revcube-chan-title">${esc(item.title)}</h3><p class="revcube-chan-desc text-color-ash">${esc(item.description)}</p></div><div class="revcube-chan-tag">${esc(item.tag || '')}</div></div>`).join('');
+  return `<section${attrs({ id: s.id })} class="section revcube-chan-section"><div class="padding-global"><div class="revcube-chan-grid"><div class="revcube-chan-left">${dotKicker(s.eyebrow)}<h2 class="revcube-ed-split-h2">${esc(s.headline)}</h2><p class="revcube-ed-split-body text-color-ash">${esc(s.body)}</p>${link}</div><div class="revcube-chan-list">${rows}</div></div></div></section>`;
+}
+
+const renderers = { logos, intro, showreel, serviceCards, steps, work, industries, list, accordion, cards, testimonials, statement, values, offices, process, contact: contactForm, textMarquee, editorialSplit, offerTabs, alternatingShowcase, packagingShowcase, channelMatrix };
 
 // ---------------------------------------------------------------------------
 // Global: footer (with the page's call to action)
