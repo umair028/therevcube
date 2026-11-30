@@ -8,6 +8,7 @@ const path = require('path');
 
 const ROOT = __dirname;
 const { site, services, pages } = require('./data/content.js');
+const motionArt = require('./src/motion-art.js');
 
 const read = f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').trim();
 const icons = Object.fromEntries(['arrow', 'arrow-nav', 'chevron', 'chevron-mobile', 'quote', 'faq-arrow', 'logo', 'pin', 'monogram', 'contact-email', 'contact-phone', 'contact-map'].map(n => [n, read(`icons/${n}.svg`)]));
@@ -135,7 +136,11 @@ function hero(h) {
     const line1 = h.titleTop ? `<span class="revcube-ed-title-top">${esc(h.titleTop)}</span>` : '';
     const line2 = `<span class="revcube-ed-title-main">${esc(h.headline)}</span>`;
     const btns = (h.buttons || []).map((b, i) => `<a${attrs({ href: url(b.href), 'data-keep-link': b.href.startsWith('#') ? '' : undefined, class: `revcube-ed-pill${i === 1 ? ' is-solid' : ''}` })}><span>${esc(b.label)}</span><span class="revcube-ed-pill-dot" aria-hidden="true"></span></a>`).join('');
-    const pic = h.image ? `<div class="revcube-ed-hero-media"><img src="${img(h.image, h.headline)}" alt="${esc(h.headline)}" loading="eager"></div>` : '';
+    // `video` (a looping muted clip) takes the place of `image` when set; `image` is then its poster frame.
+    const pic = h.video
+      ? `<div class="revcube-ed-hero-media"><video src="${root}${esc(h.video)}"${h.image ? ` poster="${img(h.image, h.headline)}"` : ''} autoplay muted loop playsinline aria-label="${esc(h.headline)}"></video></div>`
+      : h.image ? `<div class="revcube-ed-hero-media"><img src="${img(h.image, h.headline)}" alt="${esc(h.headline)}" loading="eager"></div>` : '';
+    if (h.decor) return brandHero(h, btns, pic);
     return `<section class="section revcube-ed-hero"><div class="revcube-ed-hero-top"><div class="padding-global"><h1 class="revcube-ed-h1">${line1}${line2}</h1><div class="revcube-ed-hero-row"><p class="revcube-ed-sub text-color-ash">${esc(h.body)}</p><div class="revcube-ed-hero-actions">${btns}</div></div></div></div>${pic}</section>`;
   }
   const crumb = page.serviceName
@@ -145,6 +150,40 @@ function hero(h) {
   const buttons = (h.buttons || []).length ? `<div data-anim="" transition-delay="3" class="revcube-buttons">${h.buttons.map(b => button(b)).join('')}</div>` : '';
   const bottomTags = [h.trustBadge, ...(h.highlights || [])].filter(Boolean);
   return `<section class="section-hero"><div class="padding-global height-fill z-index-2"><div class="hero-content"><div class="hero-text-block"><div class="flex-verti gap-1-87rem align-center">${crumb}${eyebrow}<div class="hero-text-wrap"><div class="hero-text"><h1 transition-delay="2" data-anim="" class="hero-heading revcube-hero-heading${h.headline.length <= 30 ? ' is-short' : ''}">${esc(h.headline)}</h1></div></div></div><p class="text-size-xlarge max-width-45rem revcube-hero-body">${esc(h.body)}</p>${buttons}</div><div class="hero-bottom">${bottomTags.length ? tagsList(bottomTags, 'tag') : '<div></div>'}</div></div></div><video hero-video="1" width="100%" muted="" playsinline="1" data-object-fit="cover" loading="lazy" data-cmp-info="10" poster="${root}images/67a4f3315ed0752da04cb941_ezgif-frame-001.webp" autoplay-mode="1" loop="" class="bg-video"><source id="video-source" src="${root}videos/hero-background.mp4" type="video/mp4"></video><div class="video-cover"></div></section>`;
+}
+
+// Editorial hero with motion (hero.decor = 'brand', or a drawing from src/motion-art.js: store, ads, box, camera): the title rises in letter by letter, a logo construction
+// drawing (circles and guides) draws itself behind it, colour swatches float around, a word chip cycles through
+// `cycleWords`, and a soft spotlight follows the mouse. The image is revealed and zooms with scroll (js/revcube.js).
+function brandHero(h, btns, pic) {
+  const chars = (text, start) => [...text].map((c, i) => c === ' ' ? ' ' : `<span class="rc-char" style="--i:${start + i}">${esc(c)}</span>`).join('');
+  const top = h.titleTop || '';
+  const words = h.cycleWords || [];
+  const cycle = words.length ? `<span class="rc-cycle" aria-hidden="true"><span class="rc-cycle-window"><span class="rc-cycle-track">${[...words, words[0]].map(w => `<span class="rc-cycle-word">${esc(w)}</span>`).join('')}</span></span></span>` : '';
+  const title = `<h1 class="revcube-ed-h1 rc-brand-h1" aria-label="${esc((top + ' ' + h.headline).trim())}"><span class="revcube-ed-title-top" aria-hidden="true"><span>${chars(top, 0)}</span>${cycle}</span><span class="revcube-ed-title-main" aria-hidden="true">${chars(h.headline, top.length)}</span></h1>`;
+  // `swatches` are colour chips with their hex code; `chips` are short text labels with a dot.
+  const chipsHtml = (h.chips || []).map((t, i) => `<span class="rc-swatch rc-swatch-${i + 1}" style="--i:${i}"><span class="rc-swatch-dot"></span><span class="rc-swatch-hex">${esc(t)}</span></span>`).join('');
+  const swatches = chipsHtml + (h.swatches || []).map((c, i) => `<span class="rc-swatch rc-swatch-${i + 1}" style="--c:${esc(c)};--i:${i}"><span class="rc-swatch-chip"></span><span class="rc-swatch-hex">${esc(c.toUpperCase())}</span></span>`).join('');
+  const construct = h.decor !== 'brand' && motionArt.heroArt[h.decor] ? motionArt.heroArt[h.decor] : `<svg class="rc-construct" viewBox="0 0 400 400" fill="none" aria-hidden="true"><g class="rc-construct-spin"><circle cx="200" cy="200" r="190" class="rc-g rc-g-dash"/><circle cx="200" cy="200" r="117" class="rc-g"/><circle cx="273" cy="200" r="72" class="rc-g"/><circle cx="155" cy="200" r="45" class="rc-g"/><circle cx="200" cy="155" r="28" class="rc-g"/></g><path d="M10 200H390M200 10V390M66 66L334 334M334 66L66 334" class="rc-g rc-g-thin"/><rect x="83" y="83" width="234" height="234" class="rc-g rc-g-thin"/><g class="rc-anchors"><rect x="196" y="6" width="8" height="8"/><rect x="386" y="196" width="8" height="8"/><rect x="196" y="386" width="8" height="8"/><rect x="6" y="196" width="8" height="8"/><rect x="269" y="124" width="8" height="8"/><rect x="151" y="241" width="8" height="8"/></g></svg>`;
+  const media = pic ? pic.replace('class="revcube-ed-hero-media"', 'class="revcube-ed-hero-media rc-hero-media" hero-zoom=""') : '';
+  return `<section class="section revcube-ed-hero rc-brand-hero" brand-hero=""><div class="revcube-ed-hero-top"><div class="rc-spotlight" aria-hidden="true"></div><div class="rc-brand-decor" aria-hidden="true">${construct}${swatches}</div><div class="padding-global">${title}<div class="revcube-ed-hero-row rc-hero-row"><p class="revcube-ed-sub text-color-ash">${esc(h.body)}</p><div class="revcube-ed-hero-actions">${btns}</div></div></div></div>${media}</section>`;
+}
+
+// "From sketch to system": a sticky drawing of a mark on one side, steps on the other. As each step scrolls
+// past the middle of the screen js/revcube.js sets data-stage on the section and the drawing moves to that stage:
+// 1 rough sketch, 2 construction grid, 3 colour, 4 wordmark and final lockup.
+function brandBuilder(s) {
+  const dotKicker = text => `<div class="revcube-ed-kicker"><span class="revcube-ed-dot" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
+  const n = s.items.length;
+  const steps = s.items.map((item, i) => `<div class="rc-build-step${i === 0 ? ' is-active' : ''}" data-build-step="${i + 1}"><div class="rc-build-no">${String(i + 1).padStart(2, '0')}<span>/${String(n).padStart(2, '0')}</span></div><h3 class="rc-build-title">${esc(item.title)}</h3><p class="rc-build-desc text-color-ash">${esc(item.description)}</p>${item.tags ? `<div class="rc-build-tags">${item.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`).join('');
+  const labels = s.items.map((item, i) => `<span class="rc-stage-label" data-label="${i + 1}">${esc(item.label || item.title)}</span>`).join('');
+  // The mark: an isometric cube made of three faces, over a construction grid.
+  const grid = Array.from({ length: 9 }, (_, i) => `<path d="M${40 + i * 40} 20V380"/><path d="M20 ${40 + i * 40}H380"/>`).join('');
+  const art = s.art && motionArt.stageArt[s.art] ? motionArt.stageArt[s.art] : `<svg class="rc-build-svg" viewBox="0 0 400 400" fill="none" aria-hidden="true"><g class="rc-b-grid">${grid}<circle cx="200" cy="200" r="130"/><circle cx="200" cy="200" r="80"/><path d="M200 70L200 330M88 135L312 265M312 135L88 265"/></g><g class="rc-b-faces"><path class="rc-b-face rc-b-top" d="M200 70L312 135L200 200L88 135Z"/><path class="rc-b-face rc-b-left" d="M88 135L200 200V330L88 265Z"/><path class="rc-b-face rc-b-right" d="M312 135V265L200 330V200Z"/></g><path class="rc-b-sketch" pathLength="1" d="M201 68C240 92 280 112 314 137C311 180 313 222 310 266C273 288 238 308 199 331C162 309 124 288 86 263C89 220 87 178 90 133C126 112 164 92 201 68M200 200C163 178 125 156 88 135M200 200C236 179 275 157 312 135M200 200V330"/><path class="rc-b-line" pathLength="1" d="M200 70L312 135V265L200 330L88 265V135ZM200 200L88 135M200 200L312 135M200 200V330"/><circle class="rc-b-dot" cx="200" cy="200" r="7"/></svg>`;
+  // With `logo: true` the final lockup shows the site logo (src/icons/logo.svg) instead of the wordmark text.
+  const word = s.logo ? `<div class="rc-b-word rc-b-logo" aria-hidden="true">${icons.logo}</div>` : s.wordmark ? `<div class="rc-b-word"><span class="rc-b-word-main">${esc(s.wordmark)}</span>${s.tagline ? `<span class="rc-b-word-tag">${esc(s.tagline)}</span>` : ''}</div>` : '';
+  const pal = (s.palette || []).map((c, i) => `<span style="--c:${esc(c)};--i:${i}"></span>`).join('');
+  return `<section${attrs({ id: s.id })} class="section rc-build${s.art ? ' rc-build-' + s.art : ''}" brand-builder="" data-stage="1"><div class="padding-global"><div class="rc-build-head">${dotKicker(s.eyebrow)}<h2 class="heading-style-h1">${esc(s.headline)}</h2>${s.body ? `<p class="text-size-large text-color-ash rc-build-sub">${esc(s.body)}</p>` : ''}</div><div class="rc-build-grid"><div class="rc-build-sticky"><div class="rc-build-stage"><div class="rc-stage-labels">${labels}</div><div class="rc-build-art">${art}${word}</div><div class="rc-b-palette">${pal}</div><div class="rc-build-meter"><span></span></div></div></div><div class="rc-build-steps">${steps}</div></div></div></section>`;
 }
 
 function logos(s) {
@@ -333,7 +372,8 @@ function process(s) {
 function contactForm(s) {
   const c = site.contact;
   const two = esc(s.headline) + (s.body ? ` <span class="text-color-ash">${esc(s.body)}</span>` : '');
-  const types = s.enquiryTypes.map((t, i) => `<label class="radio-btn revcube-radio"><input type="radio" form="revcube-contact-form" name="Enquiry type" value="${esc(t)}"${i === 0 ? ' checked=""' : ''}><span class="radio-btn-circle"><span class="radio-circle-active"></span></span><span>${esc(t)}</span></label>`).join('');
+  // Optional enquiry-type options (radio buttons) above the details; left out when `enquiryTypes` is not set.
+  const types = (s.enquiryTypes || []).map((t, i) => `<label class="radio-btn revcube-radio"><input type="radio" form="revcube-contact-form" name="Enquiry type" value="${esc(t)}"${i === 0 ? ' checked=""' : ''}><span class="radio-btn-circle"><span class="radio-circle-active"></span></span><span>${esc(t)}</span></label>`).join('');
   const block = (label, inner) => `<div class="flex-verti align-left revcube-contact-detail"><div class="text-style-kicker text-color-ash">${esc(label)}</div>${inner}</div>`;
   const offices = [c, c.secondOffice, c.thirdOffice].filter(Boolean).map(o => `<a href="${esc(o.mapUrl)}" target="_blank" rel="noopener" data-keep-link="" class="revcube-contact-office"><span class="text-color-black">${esc(o.officeLabel || o.label)}</span><span class="text-color-ash">${esc(o.address)}</span>${o.phone ? `<span class="text-color-ash">${esc(o.phone)}</span>` : ''}</a>`).join('');
   const details = [
@@ -361,7 +401,7 @@ function contactForm(s) {
     + field('Message', 'Tell us about your project, goals and timeline', { required: true, area: true })
     + `<div class="revcube-form-foot"><button type="submit" class="revcube-submit"><span>${esc(s.submitLabel)}</span><span class="revcube-submit-icon">${arrow}</span></button><p class="revcube-form-note text-color-ash">${esc(s.formNote || 'We only use your details to reply to your enquiry.')}</p></div>`
     + `<p class="revcube-form-status" role="status" aria-live="polite"></p></form>`;
-  return `<section${attrs({ id: s.id })} class="section"><div class="padding-global for-hero bottom-7-79rem"><div class="flex-verti gap-1-87rem">${kicker(s.kicker)}<div class="grid-layout _5-6 revcube-contact-grid"><div class="flex-verti gap-3-75rem"><h1 class="text-color-black revcube-contact-heading">${two}</h1><fieldset class="buttons-wrap revcube-radios"><legend class="revcube-sr-only">Enquiry type</legend>${types}</fieldset><div class="divider-line"></div><div class="flex-verti gap-1-87rem">${details}</div></div><div class="forms-wrap">${form}</div></div></div></div></section>`;
+  return `<section${attrs({ id: s.id })} class="section"><div class="padding-global for-hero bottom-7-79rem"><div class="flex-verti gap-1-87rem">${kicker(s.kicker)}<div class="grid-layout _5-6 revcube-contact-grid"><div class="flex-verti gap-3-75rem revcube-contact-left"><h1 class="text-color-black revcube-contact-heading">${two}</h1>${types ? `<fieldset class="buttons-wrap revcube-radios"><legend class="revcube-sr-only">Enquiry type</legend>${types}</fieldset>` : ''}<div class="divider-line"></div><div class="flex-verti gap-1-87rem revcube-contact-details">${details}</div></div><div class="forms-wrap">${form}</div></div></div></div></section>`;
 }
 
 // Scrolling uppercase text strip, the text repeated with a star between (CSS animation).
@@ -381,14 +421,15 @@ function editorialSplit(s) {
 function offerTabs(s) {
   const dotKicker = text => `<div class="revcube-ed-kicker"><span class="revcube-ed-dot" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
   const fmtTitle = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
-  const tabs = s.items.map((item, i) => `<button type="button" class="revcube-offer-tab${i === 0 ? ' is-active' : ''}" data-offer-tab="${i}" aria-selected="${i === 0}">${esc(item.tab)}</button>`).join('');
+  const bar = s.autoplay ? '<span class="rc-tab-bar" aria-hidden="true"></span>' : '';
+  const tabs = s.items.map((item, i) => `<button type="button" class="revcube-offer-tab${i === 0 ? ' is-active' : ''}" data-offer-tab="${i}" aria-selected="${i === 0}"><span class="rc-tab-label">${esc(item.tab)}</span>${bar}</button>`).join('');
   const imgs = s.items.map((item, i) => `<img src="${img(item.image, item.tab)}" loading="lazy" alt="${esc(item.tab)}" class="revcube-offer-img${i === 0 ? ' is-active' : ''}" data-offer-img="${i}">`).join('');
   const panels = s.items.map((item, i) => {
     const link = item.link ? `<a${attrs({ href: url(item.link.href), 'data-keep-link': item.link.href.startsWith('#') ? '' : undefined, class: 'revcube-ed-link' })}><span>${esc(item.link.label)}</span><span aria-hidden="true">&#8599;</span></a>` : '';
     const note = item.note ? `<div class="revcube-offer-note"><span class="revcube-offer-badge" aria-hidden="true">&#10022;</span><span>${esc(item.note)}</span></div>` : '';
     return `<div class="revcube-offer-panel${i === 0 ? ' is-active' : ''}" data-offer-panel="${i}">${dotKicker(item.kicker || 'In View')}<h3 class="revcube-offer-title">${fmtTitle(item.title)}</h3><p class="revcube-offer-desc text-color-ash">${esc(item.description)}</p>${note}${link}</div>`;
   }).join('');
-  return `<section${attrs({ id: s.id })} class="section revcube-ed-offer"><div class="padding-global"><div class="revcube-ed-offer-head">${dotKicker(s.eyebrow)}<h2 class="heading-style-h1">${esc(s.headline)}</h2><p class="text-size-large text-color-ash revcube-ed-offer-sub">${esc(s.body)}</p></div><div offer-tabs="" class="revcube-offer-grid"><div class="revcube-offer-tabs" role="tablist">${tabs}</div><div class="revcube-offer-media">${imgs}</div><div class="revcube-offer-panels">${panels}</div></div></div></section>`;
+  return `<section${attrs({ id: s.id })} class="section revcube-ed-offer"><div class="padding-global"><div class="revcube-ed-offer-head">${dotKicker(s.eyebrow)}<h2 class="heading-style-h1">${esc(s.headline)}</h2><p class="text-size-large text-color-ash revcube-ed-offer-sub">${esc(s.body)}</p></div><div offer-tabs=""${s.autoplay ? ' offer-autoplay=""' : ''} class="revcube-offer-grid"><div class="revcube-offer-tabs" role="tablist">${tabs}</div><div class="revcube-offer-media">${imgs}</div><div class="revcube-offer-panels">${panels}</div></div></div></section>`;
 }
 
 function alternatingShowcase(s) {
@@ -414,7 +455,7 @@ function channelMatrix(s) {
   return `<section${attrs({ id: s.id })} class="section revcube-chan-section"><div class="padding-global"><div class="revcube-chan-grid"><div class="revcube-chan-left">${dotKicker(s.eyebrow)}<h2 class="revcube-ed-split-h2">${esc(s.headline)}</h2><p class="revcube-ed-split-body text-color-ash">${esc(s.body)}</p>${link}</div><div class="revcube-chan-list">${rows}</div></div></div></section>`;
 }
 
-const renderers = { logos, intro, showreel, serviceCards, steps, work, industries, list, accordion, cards, testimonials, statement, values, offices, process, contact: contactForm, textMarquee, editorialSplit, offerTabs, alternatingShowcase, packagingShowcase, channelMatrix };
+const renderers = { logos, intro, showreel, serviceCards, steps, work, industries, list, accordion, cards, testimonials, statement, values, offices, process, contact: contactForm, textMarquee, editorialSplit, offerTabs, brandBuilder, alternatingShowcase, packagingShowcase, channelMatrix };
 
 // ---------------------------------------------------------------------------
 // Global: footer (with the page's call to action)
@@ -487,7 +528,7 @@ function document(p) {
   }).join('');
   const scripts = `<script src="${root}js/jquery-3.5.1.min.dc5e7f18c8.js" type="text/javascript"></script><script src="${root}js/yugen5.a0aa6ca1.b7683852b8a60d8e.js" type="text/javascript"></script><script defer="" src="https://yugen5.vercel.app/"></script><script src="${root}js/revcube.js"></script>`;
   // Barba page transitions drop the #hash, so links to a section on another page do a normal page load.
-  let body = `<body><div data-barba="wrapper" class="page">${shell['body-css']}${shell['rf-grid']}${loading}<main data-barba="container" data-barba-namespace="${esc(p.key)}" class="main">${nav()}${p.hero ? hero(p.hero) : ''}${sections}${footer(p.cta)}</main><div page="" class="load-transition-screen"></div>${scripts}</div></body>`
+  let body = `<body><div data-barba="wrapper" class="page">${shell['body-css']}${shell['rf-grid']}${loading}<main data-barba="container" data-barba-namespace="${esc(p.key)}"${p.motion ? ' data-motion=""' : ''} class="main">${nav()}${p.hero ? hero(p.hero) : ''}${sections}${footer(p.cta)}</main><div page="" class="load-transition-screen"></div>${scripts}</div></body>`
     .replace(/<a\b([^>]*?) href="([^"#]+\.html#[^"]*)"/g, '<a$1 href="$2" data-barba-prevent="self"');
   if (site.homeLinksOnly) body = homeLinksOnly(body);
   return `<!DOCTYPE html>\n<!-- Generated by build.js from data/content.js. Edit the content file, then run: node build.js -->\n<html data-wf-domain="www.therevcube.com" data-wf-page="670420ce21fb6c1fb7b2d330" data-wf-site="670420cc21fb6c1fb7b2d08e" lang="en"><head>${head}</head>${body}</html>\n`;
