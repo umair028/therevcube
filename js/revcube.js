@@ -19,7 +19,7 @@
     window.location.href = el.getAttribute('data-mailto');
   });
 
-  // Nav dot: the page's own item (Home, About Us, or Services on a service page) unless a section with its own
+  // Nav dot: the page's own item (Home, About Us, Our Work, or Services on a service page) unless a section with its own
   // nav link is on screen: on the home page About -> About Us and Featured Work -> Our Work;
   // the footer contact details -> Contact.
   function updateNavDot() {
@@ -27,7 +27,7 @@
     if (!mains.length) return;
     var main = mains[mains.length - 1];
     var ns = main.getAttribute('data-barba-namespace');
-    var key = ns === 'home' || ns === 'about-us' ? ns : ns === 'contact-us' ? 'contact' : 'services';
+    var key = ns === 'home' || ns === 'about-us' || ns === 'our-work' ? ns : ns === 'contact-us' ? 'contact' : 'services';
     var line = window.innerHeight * 0.4;
     var contact = main.querySelector('#contact');
     if (key === 'home') {

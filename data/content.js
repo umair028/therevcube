@@ -83,7 +83,7 @@ const projects = {
     // Real project, images supplied by the user (2026-11-11); replaced the dummy project Solenne Skincare.
     { title: 'Royal Roast Co', subtitle: 'Coffee Brand Identity', ...projectImages('royal-roast-co', 5), tags: ['Brand Identity', 'Logo Design', 'Photography', 'Social Media'], summary: 'A bold navy and gold brand identity for a specialty coffee roaster, built around a lion crest logo and rich, moody coffee photography.' },
     // Real project, images supplied by the user (2026-11-11); replaced the dummy project Oakline Living.
-    { title: 'DCFG', subtitle: 'Downtown Chicago Foodie Group', ...projectImages('dcfg', 8), tags: ['Brand Identity', 'Website Design', 'Hospitality', 'Subscription Publishing'], summary: 'A deep-green and gold brand identity and website for Downtown Chicago Foodie Group, a trade-exclusive subscription offering competitive analysis for Chicago\'s upscale restaurant scene.' },
+    { title: 'DCFG', subtitle: 'Downtown Chicago Foodie Group', ...projectImages('dcfg', 8), image: 'images/projects/dcfg-6.jpg', hoverImages: [0, 1, 2, 3, 4, 5, 7, 8].map(i => `images/projects/dcfg-${i}.jpg`), tags: ['Brand Identity', 'Website Design', 'Hospitality', 'Subscription Publishing'], summary: 'A deep-green and gold brand identity and website for Downtown Chicago Foodie Group, a trade-exclusive subscription offering competitive analysis for Chicago\'s upscale restaurant scene.' },
     { title: 'HomeSync', subtitle: 'Web Design & Development', summary: 'A modern website for a smart-home brand that explains the product simply and drives more enquiries.' }, // DUMMY - replace later
   ],
   'logo-design-branding': [
@@ -261,6 +261,7 @@ const site = {
   // Exceptions (2026-10-22): the two office addresses in the footer still open Google Maps, and every email
   // link and button (Let's Talk, Let's Start a Project, Start a Project, the footer email and icon) opens an email.
   // 2026-11-08: links to the About Us (about-us.html) and Contact (contact-us.html) pages also stay clickable.
+  // 2026-12-04: so do links to the Our Work page (our-work.html).
   homeLinksOnly: true,
   contact,
   contactLink: CONTACT_LINK,
@@ -268,7 +269,7 @@ const site = {
     items: [
       { label: 'Home', href: '/index.html' },
       { label: 'Services', dropdown: true },
-      { label: 'Our Work', href: '/index.html#work' },
+      { label: 'Our Work', href: '/our-work.html' },
       { label: 'About Us', href: '/about-us.html' },
       // Blog removed at the user's request (2026-10-21).
       { label: 'Contact', href: '/contact-us.html' },
@@ -281,7 +282,7 @@ const site = {
     quickLinksLabel: 'Quick Links',
     quickLinks: [
       { label: 'Home', href: '/index.html' },
-      { label: 'Our Work', href: '/index.html#work' },
+      { label: 'Our Work', href: '/our-work.html' },
       { label: 'About Us', href: '/about-us.html' },
       { label: 'Contact', href: '/contact-us.html' },
     ],
@@ -289,7 +290,7 @@ const site = {
     // big links on the left, contact icons (email, phone, map) on the right.
     headLinks: [
       { label: 'Start a Project', href: CONTACT_LINK },
-      { label: 'Our Work', href: '/index.html#work' },
+      { label: 'Our Work', href: '/our-work.html' },
     ],
     // The footer Services column was removed at the user's request (2026-10-21); Contact took its place.
     // Behance removed at the user's request (2026-10-21); LinkedIn added back on 2026-10-22.
@@ -309,8 +310,8 @@ const site = {
 
 // Shared buttons
 const viewOurWork = { label: 'View Our Work', href: '#work' };
-const viewAllProjects = { label: 'View All Projects', href: '/index.html#work' };
-const viewAllCaseStudies = { label: 'View All Case Studies', href: '/index.html#work' };
+const viewAllProjects = { label: 'View All Projects', href: '/our-work.html' };
+const viewAllCaseStudies = { label: 'View All Case Studies', href: '/our-work.html' };
 const talk = label => ({ label, href: CONTACT_LINK });
 
 // ---------------------------------------------------------------------------
@@ -410,6 +411,26 @@ const pages = [
       { type: 'offices', kicker: 'One Team, Three Continents', headline: 'From **Columbus** to **Karachi** to **London**, our team works around the clock to move your brand forward.', stats: stats.home },
     ],
     cta: { headline: 'Ready to Rev Your Brand Forward?', body: 'Tell us where you want to take your brand. We’ll show you how to get there.', buttons: [talk('Let’s Start a Project')] },
+  },
+
+  // Our Work page (added at the user's request, 2026-12-04). Every real project (the ones with images) shown in
+  // full, with all its tags, in the same work list as the home page; then client testimonials and the CTA.
+  {
+    key: 'our-work',
+    path: 'our-work.html',
+    navKey: 'our-work',
+    hero: {
+      eyebrow: 'Our Work',
+      headline: 'Brands we have helped rev forward.',
+      body: 'A selection of brand identities, websites and campaigns we have built for ambitious businesses, each designed to look premium and sell more.',
+      buttons: [talk('Start a Project')],
+    },
+    sections: [
+      { type: 'work', eyebrow: 'Selected Projects', headline: 'Work That Speaks for Itself', items: projects.home.filter(p => p.image) },
+      { type: 'textMarquee', text: 'Brand Identity · Websites · Photography · Packaging · Campaigns' },
+      { type: 'testimonials', eyebrow: 'What Our Clients Say', headline: 'Trusted by Businesses, Loved by Clients', items: testimonials.home, stats: stats.home, video: 'videos/testimonial-team-meeting.mp4' },
+    ],
+    cta: { headline: 'Want Your Brand Here Next?', body: 'Tell us about your brand and your goals. Let’s build something worth showing off.', buttons: [talk('Let’s Start a Project')] },
   },
 
   // Contact page (added at the user's request, 2026-11-08). Layout follows the original Contact page

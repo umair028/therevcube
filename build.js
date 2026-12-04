@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the static site from data/content.js using the Webflow components in src/.
 // Usage: node build.js
-// Writes index.html, about-us.html, contact-us.html and services/*.html, and creates any missing images/placeholder-*.svg files.
+// Writes index.html, about-us.html, our-work.html, contact-us.html and services/*.html, and creates any missing images/placeholder-*.svg files.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -499,13 +499,13 @@ function footer(cta) {
 
 // With site.homeLinksOnly: every <a> that isn't the Home link becomes a <div> with the same classes
 // and content (so it looks the same but goes nowhere). Email links (mailto:, and blocks with data-mailto)
-// links marked data-keep-link (the office addresses) and links to the About Us and Contact pages stay clickable.
+// links marked data-keep-link (the office addresses) and links to the About Us, Our Work and Contact pages stay clickable.
 function homeLinksOnly(html) {
   const home = url('/index.html');
   return html
     .replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/g, (whole, attrsText, inner) => {
       const href = (attrsText.match(/\shref="([^"]*)"/) || [])[1] || '';
-      if (href === home || href.startsWith('mailto:') || /(^|\/)(about|contact)-us\.html$/.test(href) || /\sdata-keep-link="/.test(attrsText)) return whole;
+      if (href === home || href.startsWith('mailto:') || /(^|\/)((about|contact)-us|our-work)\.html$/.test(href) || /\sdata-keep-link="/.test(attrsText)) return whole;
       const kept = attrsText.replace(/\s(href|target|rel|data-barba-prevent|data-todo|aria-current)="[^"]*"/g, '');
       return `<div${kept} data-link-off="">${inner}</div>`;
     });
